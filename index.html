@@ -1,0 +1,1693 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Desafio de Educação Digital - Quiz de Múltipla Escolha</title>
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter e JetBrains Mono (para fórmulas e planilhas) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome para ícones -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#ecfdf5',
+                            100: '#d1fae5',
+                            500: '#10b981',
+                            600: '#059669',
+                            700: '#047857',
+                            900: '#064e3b',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Estilos customizados para planilhas e animações suaves */
+        .spreadsheet-table {
+            border-collapse: collapse;
+            width: 100%;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.875rem;
+        }
+        .spreadsheet-table th {
+            background-color: #f1f5f9;
+            color: #475569;
+            font-weight: 700;
+            border: 1px solid #cbd5e1;
+            padding: 6px 10px;
+            text-align: center;
+        }
+        .spreadsheet-table td {
+            border: 1px solid #cbd5e1;
+            padding: 8px 12px;
+            background-color: #ffffff;
+        }
+        .spreadsheet-table td.row-header {
+            background-color: #f1f5f9;
+            color: #475569;
+            font-weight: 700;
+            text-align: center;
+            width: 40px;
+        }
+        .cell-selected {
+            background-color: #dbeafe !important;
+            border: 2px solid #2563eb !important;
+            color: #1e40af;
+            font-weight: 700;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.35s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col font-sans selection:bg-emerald-200 selection:text-emerald-900">
+
+    <!-- Notificação Toast Customizada (Substitui alert()) -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Cabeçalho Principal -->
+    <header class="bg-gradient-to-r from-emerald-700 via-teal-700 to-cyan-800 text-white shadow-lg sticky top-0 z-30">
+        <div class="max-w-4xl mx-auto px-4 py-3.5 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="bg-white/15 p-2 rounded-xl backdrop-blur-sm border border-white/20">
+                    <i class="fa-solid fa-table-cells text-xl text-emerald-300"></i>
+                </div>
+                <div>
+                    <h1 class="font-extrabold text-base sm:text-lg tracking-tight leading-tight">
+                        DESAFIO DE EDUCAÇÃO DIGITAL
+                    </h1>
+                    <p class="text-xs text-emerald-100 font-medium">Quiz de Planilhas Eletrônicas • 10 Pontos</p>
+                </div>
+            </div>
+
+            <!-- Indicador de status do aluno durante o quiz -->
+            <div id="header-student-info" class="hidden items-center gap-3 bg-black/20 px-3 py-1.5 rounded-xl border border-white/10 text-xs sm:text-sm">
+                <div class="text-right hidden sm:block">
+                    <div id="header-name" class="font-semibold text-white truncate max-w-[140px]">Aluno</div>
+                    <div id="header-class" class="text-[11px] text-emerald-200">Turma</div>
+                </div>
+                <div class="bg-emerald-500 text-slate-950 font-extrabold px-2.5 py-1 rounded-lg shadow-inner font-mono">
+                    <span id="header-score">0.00</span> pts
+                </div>
+            </div>
+        </div>
+
+        <!-- Barra de Progresso do Quiz -->
+        <div id="progress-wrapper" class="hidden bg-emerald-950/50 h-2 w-full">
+            <div id="progress-bar" class="bg-emerald-400 h-full transition-all duration-500 ease-out" style="width: 0%"></div>
+        </div>
+    </header>
+
+    <!-- Conteúdo Principal -->
+    <main class="flex-grow max-w-4xl w-full mx-auto px-4 py-6 sm:py-8">
+
+        <!-- ========================================================= -->
+        <!-- TELA 1: INÍCIO / IDENTIFICAÇÃO DO ALUNO                   -->
+        <!-- ========================================================= -->
+        <section id="screen-start" class="animate-fade-in">
+            <div class="bg-white rounded-2xl shadow-xl border border-slate-200/80 overflow-hidden">
+                <div class="bg-gradient-to-br from-slate-900 via-slate-800 to-emerald-950 p-6 sm:p-10 text-white relative overflow-hidden">
+                    <div class="relative z-10 max-w-2xl">
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 mb-4">
+                            <i class="fa-solid fa-gamepad"></i> ATIVIDADE AVALIATIVA INTERATIVA
+                        </span>
+                        <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight mb-3">
+                            🎮 Desafio de Educação Digital
+                        </h2>
+                        <p class="text-slate-300 text-sm sm:text-base leading-relaxed">
+                            Teste seus conhecimentos sobre coordenadas, operadores matemáticos, funções <code class="bg-white/10 px-1.5 py-0.5 rounded text-emerald-300 font-mono">=SOMA()</code>, <code class="bg-white/10 px-1.5 py-0.5 rounded text-emerald-300 font-mono">=SE()</code>, gráficos e atalhos de planilhas.
+                        </p>
+                    </div>
+                    <!-- Elemento decorativo -->
+                    <i class="fa-solid fa-file-excel text-[140px] text-white/5 absolute -right-6 -bottom-6 rotate-12 pointer-events-none"></i>
+                </div>
+
+                <div class="p-6 sm:p-8">
+                    <!-- Regras rápidas -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-8">
+                        <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3.5 flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold shrink-0">
+                                10
+                            </div>
+                            <div class="text-xs">
+                                <p class="font-bold text-slate-800">10 Questões</p>
+                                <p class="text-slate-500">1,0 ponto por questão</p>
+                            </div>
+                        </div>
+                        <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3.5 flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center font-bold shrink-0">
+                                <i class="fa-solid fa-bolt"></i>
+                            </div>
+                            <div class="text-xs">
+                                <p class="font-bold text-slate-800">Feedback Imediato</p>
+                                <p class="text-slate-500">Saiba se acertou na hora</p>
+                            </div>
+                        </div>
+                        <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3.5 flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center font-bold shrink-0">
+                                <i class="fa-solid fa-trophy"></i>
+                            </div>
+                            <div class="text-xs">
+                                <p class="font-bold text-slate-800">Patente Final</p>
+                                <p class="text-slate-500">Conquiste seu nível</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Formulário de Identificação -->
+                    <form id="start-form" class="space-y-5 max-w-lg mx-auto">
+                        <div>
+                            <label for="student-name" class="block text-sm font-bold text-slate-700 mb-1.5">
+                                Nome completo do(a) aluno(a) <span class="text-rose-500">*</span>
+                            </label>
+                            <div class="relative">
+                                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                                    <i class="fa-solid fa-user"></i>
+                                </span>
+                                <input type="text" id="student-name" required placeholder="Ex: Maria Eduarda Silva"
+                                    class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-300 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/15 outline-none transition text-slate-800 font-medium">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="student-class" class="block text-sm font-bold text-slate-700 mb-1.5">
+                                Turma <span class="text-rose-500">*</span>
+                            </label>
+                            <div class="relative">
+                                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                                    <i class="fa-solid fa-users"></i>
+                                </span>
+                                <input type="text" id="student-class" required placeholder="Ex: 1º B"
+                                    class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-300 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/15 outline-none transition text-slate-800 font-medium">
+                            </div>
+                        </div>
+
+                        <button type="submit"
+                            class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-extrabold py-3.5 px-6 rounded-xl shadow-lg shadow-emerald-600/25 transition flex items-center justify-center gap-2 text-base cursor-pointer">
+                            <span>Começar Desafio</span>
+                            <i class="fa-solid fa-arrow-right"></i>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- TELA 2: QUIZ INTERATIVO (TODAS AS 10 QUESTÕES)            -->
+        <!-- ========================================================= -->
+        <section id="screen-quiz" class="hidden space-y-6 animate-fade-in">
+            <!-- Banner de boas-vindas -->
+            <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <p class="text-sm font-bold text-slate-800">
+                        👋 Bem-vindo(a), <span id="welcome-student-text" class="text-emerald-700"></span>!
+                    </p>
+                    <p class="text-xs text-slate-500 mt-0.5">
+                        Clique na alternativa correta de cada item. Após responder, a resposta ficará travada.
+                    </p>
+                </div>
+                <div class="text-xs font-semibold bg-slate-100 text-slate-700 px-3 py-1.5 rounded-lg self-start sm:self-center shrink-0">
+                    Respondidos: <span id="answered-count" class="font-bold text-emerald-700">0</span> / <span id="total-items-count">19</span> itens
+                </div>
+            </div>
+
+            <!-- Container dinâmico das 10 questões -->
+            <div id="questions-container" class="space-y-8"></div>
+
+            <!-- Botão de Finalizar Quiz -->
+            <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-md text-center space-y-3">
+                <p id="finish-helper-text" class="text-sm text-slate-600 font-medium">
+                    Responda todos os itens acima para liberar a finalização do desafio.
+                </p>
+                <button id="btn-finish-quiz" type="button"
+                    class="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-extrabold py-3.5 px-8 rounded-xl shadow-lg transition inline-flex items-center justify-center gap-2 text-base cursor-pointer">
+                    <i class="fa-solid fa-flag-checkered"></i>
+                    <span>Finalizar Desafio e Ver Resultado</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- TELA 3: RESULTADO FINAL E ENVIO PARA O PROFESSOR          -->
+        <!-- ========================================================= -->
+        <section id="screen-result" class="hidden animate-fade-in space-y-6">
+            <div class="bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden">
+                <!-- Cabeçalho do Resultado -->
+                <div id="result-banner" class="bg-gradient-to-br from-emerald-700 to-teal-900 p-6 sm:p-10 text-white text-center">
+                    <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-white/15 backdrop-blur-sm border border-white/25 text-3xl mb-4" id="result-icon">
+                        🏆
+                    </div>
+                    <h2 class="text-xl sm:text-2xl font-extrabold uppercase tracking-wide">
+                        🏁 FIM DE JOGO, <span id="result-student-name">ALUNO</span>!
+                    </h2>
+                    <p class="text-emerald-100 text-sm mt-1">Turma: <strong id="result-student-class"></strong></p>
+
+                    <!-- Placar Gigante -->
+                    <div class="mt-6 inline-block bg-black/25 backdrop-blur-md border border-white/15 rounded-2xl px-8 py-4">
+                        <div class="text-xs uppercase tracking-wider text-emerald-200 font-semibold">Sua pontuação final</div>
+                        <div class="text-4xl sm:text-5xl font-black font-mono mt-1 text-white">
+                            <span id="result-score">0.00</span> <span class="text-xl font-bold text-emerald-300">/ 10.0</span>
+                        </div>
+                    </div>
+
+                    <!-- Patente -->
+                    <div class="mt-6 max-w-xl mx-auto bg-white/10 border border-white/20 rounded-xl p-4">
+                        <p id="result-rank-title" class="font-extrabold text-base sm:text-lg text-amber-300"></p>
+                        <p id="result-rank-desc" class="text-xs sm:text-sm text-white/90 mt-1"></p>
+                    </div>
+                </div>
+
+                <!-- Ações de Envio para o Professor -->
+                <div class="p-6 sm:p-8 bg-slate-50 border-b border-slate-200">
+                    <h3 class="text-base font-bold text-slate-800 mb-2 flex items-center gap-2">
+                        <i class="fa-solid fa-paper-plane text-emerald-600"></i>
+                        Entrega da Atividade ao Professor
+                    </h3>
+                    <p id="sync-status-text" class="text-xs sm:text-sm text-slate-600 mb-4">
+                        Seu resultado já foi registrado automaticamente no sistema! Você também pode enviar para a planilha online ou baixar seu comprovante abaixo.
+                    </p>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <button id="btn-send-teacher" type="button"
+                            class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-4 rounded-xl shadow-sm transition flex items-center justify-center gap-2 text-sm cursor-pointer">
+                            <i class="fa-solid fa-cloud-arrow-up"></i>
+                            <span>Enviar Respostas para o Professor</span>
+                        </button>
+
+                        <button id="btn-copy-receipt" type="button"
+                            class="bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 font-bold py-3 px-4 rounded-xl shadow-sm transition flex items-center justify-center gap-2 text-sm cursor-pointer">
+                            <i class="fa-solid fa-copy text-blue-600"></i>
+                            <span>Copiar Comprovante</span>
+                        </button>
+
+                        <button id="btn-download-csv" type="button"
+                            class="bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 font-bold py-3 px-4 rounded-xl shadow-sm transition flex items-center justify-center gap-2 text-sm cursor-pointer">
+                            <i class="fa-solid fa-file-csv text-emerald-600"></i>
+                            <span>Baixar Comprovante (CSV)</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Resumo Detalhado das Respostas -->
+                <div class="p-6 sm:p-8">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                            <i class="fa-solid fa-list-check text-emerald-600"></i>
+                            Resumo Detalhado das Suas Respostas
+                        </h3>
+                        <button id="btn-restart-quiz" type="button"
+                            class="text-xs font-bold text-slate-500 hover:text-emerald-700 underline cursor-pointer">
+                            Refazer Desafio
+                        </button>
+                    </div>
+                    <div id="result-summary-list" class="space-y-2.5"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- TELA 4: PAINEL DO PROFESSOR (ACESSO RESTRITO)             -->
+        <!-- ========================================================= -->
+        <section id="screen-teacher" class="hidden animate-fade-in space-y-6">
+            <div class="bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden">
+                <div class="bg-slate-900 text-white p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">Área Administrativa</span>
+                        <h2 class="text-xl sm:text-2xl font-extrabold flex items-center gap-2 mt-0.5">
+                            <i class="fa-solid fa-chalkboard-user text-emerald-400"></i>
+                            Painel de Respostas dos Alunos
+                        </h2>
+                    </div>
+                    <button id="btn-exit-teacher" type="button"
+                        class="bg-white/10 hover:bg-white/20 text-white font-semibold px-4 py-2 rounded-xl text-sm transition self-start sm:self-center cursor-pointer">
+                        <i class="fa-solid fa-arrow-left mr-1"></i> Voltar ao Quiz
+                    </button>
+                </div>
+
+                <div class="p-6 space-y-6">
+                    <!-- Configuração de Integração com Google Planilhas (Apps Script) -->
+                    <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-4 sm:p-5">
+                        <div class="flex items-start justify-between gap-2 mb-2">
+                            <h3 class="font-bold text-emerald-950 text-sm flex items-center gap-2">
+                                <i class="fa-solid fa-table text-emerald-600"></i>
+                                Integração Online com Google Planilhas (Opcional)
+                            </h3>
+                            <button id="btn-toggle-script-help" type="button" class="text-xs font-bold text-emerald-700 underline cursor-pointer">
+                                Como configurar?
+                            </button>
+                        </div>
+                        <p class="text-xs text-emerald-800 mb-3">
+                            As respostas já são salvas automaticamente no banco de dados deste aplicativo em tempo real. Caso queira também enviar uma cópia direto para uma Planilha Google externa, cole a URL do seu Web App (Google Apps Script) abaixo:
+                        </p>
+                        <div class="flex flex-col sm:flex-row gap-2">
+                            <input type="url" id="teacher-webhook-url" placeholder="https://script.google.com/macros/s/.../exec"
+                                class="flex-grow px-3.5 py-2 rounded-xl border border-emerald-300 bg-white text-xs sm:text-sm outline-none focus:ring-2 focus:ring-emerald-500">
+                            <button id="btn-save-webhook" type="button"
+                                class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-4 py-2 rounded-xl text-xs sm:text-sm transition shrink-0 cursor-pointer">
+                                Salvar Link
+                            </button>
+                        </div>
+
+                        <!-- Instruções colapsáveis do Apps Script -->
+                        <div id="script-help-box" class="hidden mt-4 pt-4 border-t border-emerald-200 text-xs text-slate-700 space-y-2">
+                            <p class="font-bold">Passo a passo rápido para receber direto no Google Planilhas:</p>
+                            <ol class="list-decimal list-inside space-y-1">
+                                <li>Crie uma planilha no Google Sheets e vá em <strong>Extensões &gt; Apps Script</strong>.</li>
+                                <li>Cole o código abaixo, clique em <strong>Implantar &gt; Nova implantação &gt; App da Web</strong> (Acesso: <em>Qualquer pessoa</em>) e copie a URL gerada:</li>
+                            </ol>
+                            <pre class="bg-slate-900 text-emerald-300 p-3 rounded-lg overflow-x-auto font-mono text-[11px]">function doPost(e) {
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+  var data = JSON.parse(e.postData.contents);
+  if (sheet.getLastRow() === 0) {
+    sheet.appendRow(["Data/Hora", "Nome", "Turma", "Nota Final", "Patente", "Detalhes"]);
+  }
+  sheet.appendRow([data.dataHora, data.nome, data.turma, data.notaFinal, data.patente, data.resumoTexto]);
+  return ContentService.createTextOutput(JSON.stringify({status: "ok"})).setMimeType(ContentService.MimeType.JSON);
+}</pre>
+                        </div>
+                    </div>
+
+                    <!-- Filtros e Exportação -->
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
+                        <div class="flex flex-wrap items-center gap-3">
+                            <div>
+                                <label for="filter-class" class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Filtrar por Turma</label>
+                                <select id="filter-class" class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-medium outline-none focus:border-emerald-500">
+                                    <option value="TODAS">Todas as Turmas</option>
+                                </select>
+                            </div>
+                            <div class="bg-white px-4 py-2 rounded-xl border border-slate-200">
+                                <span class="block text-[11px] font-bold uppercase text-slate-400">Total de Entregas</span>
+                                <span id="teacher-total-count" class="text-lg font-extrabold text-slate-800">0</span>
+                            </div>
+                            <div class="bg-white px-4 py-2 rounded-xl border border-slate-200">
+                                <span class="block text-[11px] font-bold uppercase text-slate-400">Média Geral</span>
+                                <span id="teacher-avg-score" class="text-lg font-extrabold text-emerald-600">0.00</span>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap gap-2">
+                            <button id="btn-export-all-csv" type="button"
+                                class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2.5 rounded-xl text-xs sm:text-sm shadow-sm transition flex items-center gap-2 cursor-pointer">
+                                <i class="fa-solid fa-file-excel"></i>
+                                <span>Exportar Tudo (CSV)</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Tabela de Resultados -->
+                    <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                        <table class="w-full text-left border-collapse text-sm">
+                            <thead>
+                                <tr class="bg-slate-100 text-slate-600 border-b border-slate-200 text-xs uppercase">
+                                    <th class="py-3 px-4 font-bold">Aluno(a)</th>
+                                    <th class="py-3 px-4 font-bold">Turma</th>
+                                    <th class="py-3 px-4 font-bold">Nota</th>
+                                    <th class="py-3 px-4 font-bold">Patente</th>
+                                    <th class="py-3 px-4 font-bold">Data / Hora</th>
+                                    <th class="py-3 px-4 font-bold text-center">Detalhes</th>
+                                </tr>
+                            </thead>
+                            <tbody id="teacher-results-tbody" class="divide-y divide-slate-200 bg-white">
+                                <tr>
+                                    <td colspan="6" class="py-8 text-center text-slate-400">
+                                        Carregando respostas registradas...
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Rodapé com Acesso Discreto ao Painel do Professor -->
+    <footer class="bg-white border-t border-slate-200 py-4 px-4 mt-auto">
+        <div class="max-w-4xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+            <p>Desafio de Educação Digital • Planilhas Eletrônicas</p>
+            <button id="btn-open-teacher-modal" type="button"
+                class="inline-flex items-center gap-1.5 text-slate-500 hover:text-emerald-700 font-semibold px-3 py-1.5 rounded-lg hover:bg-slate-100 transition cursor-pointer">
+                <i class="fa-solid fa-lock text-[11px]"></i>
+                <span>Área do Professor</span>
+            </button>
+        </div>
+    </footer>
+
+    <!-- Modal de Senha do Professor -->
+    <div id="modal-teacher-login" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-sm w-full p-6 animate-fade-in">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="font-extrabold text-slate-800 text-lg flex items-center gap-2">
+                    <i class="fa-solid fa-shield-halved text-emerald-600"></i>
+                    Acesso do Professor
+                </h3>
+                <button id="btn-close-login-modal" type="button" class="text-slate-400 hover:text-slate-700 p-1 cursor-pointer">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <p class="text-xs text-slate-600 mb-4">
+                Digite a senha de acesso para visualizar e exportar as respostas dos alunos.
+                <span class="block mt-1 font-semibold text-emerald-700">Senha padrão: <code class="bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">prof123</code></span>
+            </p>
+            <form id="teacher-login-form" class="space-y-4">
+                <input type="password" id="teacher-password-input" required placeholder="Digite a senha..."
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none text-sm">
+                <button type="submit"
+                    class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-2.5 rounded-xl text-sm transition cursor-pointer">
+                    Entrar no Painel
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal de Detalhes do Aluno (Visão do Professor) -->
+    <div id="modal-student-detail" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden animate-fade-in">
+            <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
+                <div>
+                    <h3 id="detail-modal-name" class="font-extrabold text-base">Detalhes do Aluno</h3>
+                    <p id="detail-modal-meta" class="text-xs text-emerald-300"></p>
+                </div>
+                <button id="btn-close-detail-modal" type="button" class="text-slate-300 hover:text-white p-1 cursor-pointer">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <div id="detail-modal-body" class="p-6 overflow-y-auto space-y-2 text-xs sm:text-sm"></div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- SCRIPT PRINCIPAL (LÓGICA DO QUIZ + FIREBASE + PAINEL)     -->
+    <!-- ========================================================= -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, doc, setDoc, addDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // ---------------------------------------------------------
+        // 1. BANCO DE QUESTÕES EXATO DO SCRIPT PYTHON
+        // ---------------------------------------------------------
+        const QUIZ_QUESTIONS = [
+            {
+                number: 1,
+                title: "📌 QUESTÃO 1: COORDENADAS E OPERADORES",
+                totalPoints: "1,0 ponto (0,5 cada item)",
+                tableHTML: `
+                    <div class="overflow-x-auto my-3 rounded-xl border border-slate-300 shadow-xs">
+                        <table class="spreadsheet-table">
+                            <thead>
+                                <tr>
+                                    <th class="w-10"></th>
+                                    <th>A</th>
+                                    <th>B</th>
+                                    <th>C</th>
+                                    <th>D</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td class="row-header">1</td>
+                                    <td class="font-bold">Produto</td>
+                                    <td class="font-bold">Quantidade</td>
+                                    <td class="font-bold">Preço Unitário</td>
+                                    <td class="font-bold">Total</td>
+                                </tr>
+                                <tr>
+                                    <td class="row-header">2</td>
+                                    <td>Caneta</td>
+                                    <td>10</td>
+                                    <td>2,00</td>
+                                    <td class="text-emerald-700 font-semibold">=B2*C2</td>
+                                </tr>
+                                <tr>
+                                    <td class="row-header">3</td>
+                                    <td>Caderno</td>
+                                    <td class="cell-selected text-center">[SELEÇÃO]</td>
+                                    <td>15,00</td>
+                                    <td class="text-emerald-700 font-semibold">=B3*C3</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                `,
+                items: [
+                    {
+                        id: "1a",
+                        prompt: "1a) Qual é o endereço exato (coordenada) onde está [SELEÇÃO]?",
+                        points: 0.5,
+                        correct: "B",
+                        options: {
+                            A: "3B",
+                            B: "B3",
+                            C: "C3",
+                            D: "B2"
+                        },
+                        feedbackCorrect: "✅ Correto! Coluna B com Linha 3 = B3.",
+                        feedbackWrong: "❌ Incorreto! A resposta certa é B) B3 (Coluna B, Linha 3)."
+                    },
+                    {
+                        id: "1b",
+                        prompt: "1b) Qual operador matemático foi utilizado na coluna D para multiplicar?",
+                        points: 0.5,
+                        correct: "C",
+                        options: {
+                            A: "X",
+                            B: "#",
+                            C: "*",
+                            D: "&"
+                        },
+                        feedbackCorrect: "✅ Muito bem! O asterisco (*) é o operador de multiplicação.",
+                        feedbackWrong: "❌ Incorreto! A resposta certa é C) * (asterisco)."
+                    }
+                ]
+            },
+            {
+                number: 2,
+                title: "📌 QUESTÃO 2: FUNÇÃO SOMA E INTERVALOS",
+                totalPoints: "1,0 ponto (0,5 cada item)",
+                tableHTML: `
+                    <div class="overflow-x-auto my-3 rounded-xl border border-slate-300 shadow-xs max-w-xs">
+                        <table class="spreadsheet-table">
+                            <thead>
+                                <tr>
+                                    <th class="w-10"></th>
+                                    <th>A</th>
+                                    <th>B</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td class="row-header">1</td>
+                                    <td class="text-center">5</td>
+                                    <td class="text-center">10</td>
+                                </tr>
+                                <tr>
+                                    <td class="row-header">2</td>
+                                    <td class="text-center">3</td>
+                                    <td class="text-center">7</td>
+                                </tr>
+                                <tr>
+                                    <td class="row-header">3</td>
+                                    <td class="text-center">2</td>
+                                    <td class="text-center">4</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                `,
+                items: [
+                    {
+                        id: "2a",
+                        prompt: "2a) Qual é o resultado final da fórmula =SOMA(A1:A3)?",
+                        points: 0.5,
+                        correct: "A",
+                        options: {
+                            A: "10",
+                            B: "7",
+                            C: "15",
+                            D: "21"
+                        },
+                        feedbackCorrect: "✅ Exato! Dois pontos (:) somam todo o intervalo: 5 + 3 + 2 = 10.",
+                        feedbackWrong: "❌ Incorreto! A resposta certa é A) 10 (5 + 3 + 2)."
+                    },
+                    {
+                        id: "2b",
+                        prompt: "2b) Qual é o resultado final da fórmula =SOMA(A1;B2;B3)?",
+                        points: 0.5,
+                        correct: "D",
+                        options: {
+                            A: "10",
+                            B: "12",
+                            C: "21",
+                            D: "16"
+                        },
+                        feedbackCorrect: "✅ Acertou! Ponto e vírgula (;) soma células separadas: 5 + 7 + 4 = 16.",
+                        feedbackWrong: "❌ Incorreto! A resposta certa é D) 16 (5 + 7 + 4)."
+                    }
+                ]
+            },
+            {
+                number: 3,
+                title: "📌 QUESTÃO 3: FUNÇÃO LÓGICA SE()",
+                totalPoints: "1,0 ponto (0,5 cada item)",
+                subtitle: 'Regra: <code class="bg-slate-100 px-1.5 py-0.5 rounded font-mono text-emerald-700">=SE(expressao_logica; valor_se_verdadeiro; valor_se_falso)</code>',
+                tableHTML: `
+                    <div class="overflow-x-auto my-3 rounded-xl border border-slate-300 shadow-xs">
+                        <table class="spreadsheet-table">
+                            <thead>
+                                <tr>
+                                    <th class="w-10"></th>
+                                    <th>A</th>
+                                    <th>B</th>
+                                    <th>C</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td class="row-header">1</td>
+                                    <td class="font-bold">Aluno</td>
+                                    <td class="font-bold">Nota</td>
+                                    <td class="font-bold">Situação</td>
+                                </tr>
+                                <tr>
+                                    <td class="row-header">2</td>
+                                    <td>Ana</td>
+                                    <td class="text-center">8</td>
+                                    <td class="text-emerald-700 font-semibold">=SE(B2>=7; "Aprovado"; "Recuperação")</td>
+                                </tr>
+                                <tr>
+                                    <td class="row-header">3</td>
+                                    <td>Carlos</td>
+                                    <td class="text-center">5</td>
+                                    <td class="text-emerald-700 font-semibold">=SE(B3>=7; "Aprovado"; "Recuperação")</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                `,
+                items: [
+                    {
+                        id: "3a",
+                        prompt: "3a) Qual texto será exibido na célula C2 (Ana)?",
+                        points: 0.5,
+                        correct: "B",
+                        options: {
+                            A: "Recuperação",
+                            B: "Aprovado",
+                            C: "8",
+                            D: "VERDADEIRO"
+                        },
+                        feedbackCorrect: "✅ Correto! Como 8 >= 7 é verdadeiro, aparece 'Aprovado'.",
+                        feedbackWrong: "❌ Incorreto! A resposta certa é B) Aprovado."
+                    },
+                    {
+                        id: "3b",
+                        prompt: "3b) Qual texto será exibido na célula C3 (Carlos)?",
+                        points: 0.5,
+                        correct: "C",
+                        options: {
+                            A: "Aprovado",
+                            B: "FALSO",
+                            C: "Recuperação",
+                            D: "5"
+                        },
+                        feedbackCorrect: "✅ Correto! Como 5 >= 7 é falso, aparece 'Recuperação'.",
+                        feedbackWrong: "❌ Incorreto! A resposta certa é C) Recuperação."
+                    }
+                ]
+            },
+            {
+                number: 4,
+                title: "📌 QUESTÃO 4: IDENTIFICANDO OS TIPOS DE GRÁFICOS",
+                totalPoints: "1,0 ponto (0,3 + 0,3 + 0,4)",
+                items: [
+                    {
+                        id: "4a",
+                        prompt: "4a) Qual gráfico tem formato circular dividido em fatias proporcionais?",
+                        points: 0.3,
+                        correct: "A",
+                        options: {
+                            A: "Gráfico de Pizza",
+                            B: "Gráfico de Linha",
+                            C: "Histograma",
+                            D: "Gráfico de Dispersão"
+                        },
+                        feedbackCorrect: "✅ Isso mesmo! Gráfico de Pizza.",
+                        feedbackWrong: "❌ Incorreto! A resposta certa é A) Gráfico de Pizza."
+                    },
+                    {
+                        id: "4b",
+                        prompt: "4b) Qual gráfico apresenta colunas juntas mostrando faixas numéricas como (48, 65] e (65, 82]?",
+                        points: 0.3,
+                        correct: "D",
+                        options: {
+                            A: "Gráfico de Pizza",
+                            B: "Gráfico de Linha",
+                            C: "Gráfico de Radar",
+                            D: "Histograma"
+                        },
+                        feedbackCorrect: "✅ Boa! Barras contínuas por intervalos formam um Histograma.",
+                        feedbackWrong: "❌ Incorreto! A resposta certa é D) Histograma."
+                    },
+                    {
+                        id: "4c",
+                        prompt: "4c) Qual gráfico conecta pontos por uma linha contínua para mostrar evolução ao longo do tempo?",
+                        points: 0.4,
+                        correct: "B",
+                        options: {
+                            A: "Histograma",
+                            B: "Gráfico de Linha",
+                            C: "Gráfico de Pizza",
+                            D: "Gráfico de Rosca"
+                        },
+                        feedbackCorrect: "✅ Perfeito! Gráfico de Linha.",
+                        feedbackWrong: "❌ Incorreto! A resposta certa é B) Gráfico de Linha."
+                    }
+                ]
+            },
+            {
+                number: 5,
+                title: "📌 QUESTÃO 5: ESTRUTURA DA PLANILHA",
+                totalPoints: "1,0 ponto (0,3 + 0,3 + 0,4)",
+                items: [
+                    {
+                        id: "5a",
+                        prompt: "5a) As colunas são identificadas na vertical por:",
+                        points: 0.3,
+                        correct: "C",
+                        options: {
+                            A: "Números",
+                            B: "Símbolos",
+                            C: "Letras",
+                            D: "Cores"
+                        },
+                        feedbackCorrect: "✅ Correto! Colunas são identificadas por Letras (A, B, C...).",
+                        feedbackWrong: "❌ Incorreto! A resposta certa é C) Letras."
+                    },
+                    {
+                        id: "5b",
+                        prompt: "5b) As linhas são identificadas na horizontal por:",
+                        points: 0.3,
+                        correct: "A",
+                        options: {
+                            A: "Números",
+                            B: "Letras",
+                            C: "Fórmulas",
+                            D: "Setas"
+                        },
+                        feedbackCorrect: "✅ Correto! Linhas são identificadas por Números (1, 2, 3...).",
+                        feedbackWrong: "❌ Incorreto! A resposta certa é A) Números."
+                    },
+                    {
+                        id: "5c",
+                        prompt: "5c) A intersecção entre uma coluna e uma linha é chamada de:",
+                        points: 0.4,
+                        correct: "D",
+                        options: {
+                            A: "Planilha",
+                            B: "Fórmula",
+                            C: "Intervalo",
+                            D: "Célula"
+                        },
+                        feedbackCorrect: "✅ Exato! O cruzamento entre coluna e linha é a Célula.",
+                        feedbackWrong: "❌ Incorreto! A resposta certa é D) Célula."
+                    }
+                ]
+            },
+            {
+                number: 6,
+                title: "📌 QUESTÃO 6: VERDADEIRO (A) OU FALSO (B)",
+                totalPoints: "1,0 ponto (0,25 cada item)",
+                items: [
+                    {
+                        id: "6.1",
+                        prompt: "6.1) Para que a planilha faça qualquer conta, basta começar digitando o sinal de igual (=).",
+                        points: 0.25,
+                        correct: "A",
+                        options: {
+                            A: "Verdadeiro",
+                            B: "Falso"
+                        },
+                        feedbackCorrect: "✅ Verdadeiro!",
+                        feedbackWrong: "❌ Incorreto! A afirmação é A) Verdadeiro."
+                    },
+                    {
+                        id: "6.2",
+                        prompt: "6.2) A fórmula =B3*C3 é utilizada para somar o valor de duas células.",
+                        points: 0.25,
+                        correct: "B",
+                        options: {
+                            A: "Verdadeiro",
+                            B: "Falso"
+                        },
+                        feedbackCorrect: "✅ Falso! O asterisco (*) multiplica, não soma.",
+                        feedbackWrong: "❌ Incorreto! A afirmação é B) Falso."
+                    },
+                    {
+                        id: "6.3",
+                        prompt: "6.3) Ao arrastar a bolinha azul da célula, a planilha repete a fórmula para as outras linhas.",
+                        points: 0.25,
+                        correct: "A",
+                        options: {
+                            A: "Verdadeiro",
+                            B: "Falso"
+                        },
+                        feedbackCorrect: "✅ Verdadeiro! Essa é a alça de preenchimento automático.",
+                        feedbackWrong: "❌ Incorreto! A afirmação é A) Verdadeiro."
+                    },
+                    {
+                        id: "6.4",
+                        prompt: "6.4) A função =SOMA(D3:D6) serve para calcular o valor total de um orçamento.",
+                        points: 0.25,
+                        correct: "A",
+                        options: {
+                            A: "Verdadeiro",
+                            B: "Falso"
+                        },
+                        feedbackCorrect: "✅ Verdadeiro!",
+                        feedbackWrong: "❌ Incorreto! A afirmação é A) Verdadeiro."
+                    }
+                ]
+            },
+            {
+                number: 7,
+                title: "📌 QUESTÃO 7: ATALHO DE SELEÇÃO",
+                totalPoints: "1,0 ponto",
+                items: [
+                    {
+                        id: "7",
+                        prompt: "7) Qual tecla do teclado deve ser mantida pressionada para selecionar duas colunas separadas ao mesmo tempo?",
+                        points: 1.0,
+                        correct: "C",
+                        options: {
+                            A: "SHIFT",
+                            B: "ALT",
+                            C: "CTRL",
+                            D: "TAB"
+                        },
+                        feedbackCorrect: "✅ Acertou! A tecla CTRL permite selecionar células ou colunas não adjacentes.",
+                        feedbackWrong: "❌ Incorreto! A resposta certa é C) CTRL."
+                    }
+                ]
+            },
+            {
+                number: 8,
+                title: "📌 QUESTÃO 8: PLANILHA DE COMPRAS",
+                totalPoints: "1,0 ponto (0,5 cada item)",
+                tableHTML: `
+                    <div class="overflow-x-auto my-3 rounded-xl border border-slate-300 shadow-xs">
+                        <table class="spreadsheet-table">
+                            <thead>
+                                <tr>
+                                    <th class="w-10"></th>
+                                    <th>A</th>
+                                    <th>B</th>
+                                    <th>C</th>
+                                    <th>D</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td class="row-header">1</td>
+                                    <td class="font-bold">Item</td>
+                                    <td class="font-bold">Preço</td>
+                                    <td class="font-bold">Quantidade</td>
+                                    <td class="font-bold">Total de item</td>
+                                </tr>
+                                <tr>
+                                    <td class="row-header">2</td>
+                                    <td>Caderno</td>
+                                    <td>R$ 15,00</td>
+                                    <td class="text-center">2</td>
+                                    <td class="cell-selected text-center">[ D2 ]</td>
+                                </tr>
+                                <tr>
+                                    <td class="row-header">3</td>
+                                    <td>Caneta</td>
+                                    <td>R$ 3,00</td>
+                                    <td class="text-center">5</td>
+                                    <td class="cell-selected text-center">[ D3 ]</td>
+                                </tr>
+                                <tr>
+                                    <td class="row-header">4</td>
+                                    <td class="font-bold">Total geral</td>
+                                    <td></td>
+                                    <td></td>
+                                    <td class="cell-selected text-center">[ D4 ]</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                `,
+                items: [
+                    {
+                        id: "8a",
+                        prompt: "8a) Qual fórmula deve ser digitada na célula D2 para calcular o valor total do caderno?",
+                        points: 0.5,
+                        correct: "B",
+                        options: {
+                            A: "=B2+C2",
+                            B: "=B2*C2",
+                            C: "=SOMA(B2:C2)",
+                            D: "B2*C2"
+                        },
+                        feedbackCorrect: "✅ Excelente! =B2*C2 multiplica o preço pela quantidade.",
+                        feedbackWrong: "❌ Incorreto! A resposta certa é B) =B2*C2."
+                    },
+                    {
+                        id: "8b",
+                        prompt: "8b) Qual função deve ser digitada na célula D4 para calcular o valor total de todo o orçamento?",
+                        points: 0.5,
+                        correct: "D",
+                        options: {
+                            A: "=TOTAL(D2:D3)",
+                            B: "=D2*D3",
+                            C: "=SOMA(B2:C3)",
+                            D: "=SOMA(D2:D3)"
+                        },
+                        feedbackCorrect: "✅ Perfeito! =SOMA(D2:D3) soma os totais dos itens.",
+                        feedbackWrong: "❌ Incorreto! A resposta certa é D) =SOMA(D2:D3)."
+                    }
+                ]
+            },
+            {
+                number: 9,
+                title: "📌 QUESTÃO 9: REFERÊNCIA ABSOLUTA",
+                totalPoints: "1,0 ponto",
+                items: [
+                    {
+                        id: "9",
+                        prompt: "9) Para que serve o símbolo de cifrão ($) quando inserido junto ao endereço de uma célula (exemplo: =$A$1)?",
+                        points: 1.0,
+                        correct: "B",
+                        options: {
+                            A: "Formatar o número automaticamente como moeda (R$)",
+                            B: "Fixar/travar a referência da célula para que não mude ao arrastar a fórmula",
+                            C: "Apagar o conteúdo da célula caso ocorra um erro",
+                            D: "Multiplicar o valor da célula por 100"
+                        },
+                        feedbackCorrect: "✅ Na mosca! O cifrão ($) trava a coluna e a linha (referência absoluta).",
+                        feedbackWrong: "❌ Incorreto! A resposta certa é B) Fixar/travar a referência da célula."
+                    }
+                ]
+            },
+            {
+                number: 10,
+                title: "📌 QUESTÃO 10: AUTOAJUSTE DE COLUNA",
+                totalPoints: "1,0 ponto",
+                items: [
+                    {
+                        id: "10",
+                        prompt: "10) Como é feito o Autoajuste da largura de uma coluna no Google Planilhas e qual é a sua finalidade?",
+                        points: 1.0,
+                        correct: "C",
+                        options: {
+                            A: "Clicando com o botão direito e escolhendo 'Excluir', para limpar dados",
+                            B: "Pressionando CTRL+Z, para desfazer a última digitação",
+                            C: "Dando duplo clique na divisória entre os cabeçalhos das colunas, para ajustar ao maior conteúdo",
+                            D: "Arrastando a alça azul para baixo, para copiar fórmulas"
+                        },
+                        feedbackCorrect: "✅ Perfeito! Duplo clique na borda entre as colunas ajusta tudo automaticamente.",
+                        feedbackWrong: "❌ Incorreto! A resposta certa é C) Duplo clique na divisória entre os cabeçalhos das colunas."
+                    }
+                ]
+            }
+        ];
+
+        // Total de subitens no quiz (19 itens somando 10.0 pontos)
+        const ALL_ITEMS = QUIZ_QUESTIONS.flatMap(q => q.items);
+        const TOTAL_ITEMS = ALL_ITEMS.length;
+
+        // ---------------------------------------------------------
+        // 2. ESTADO DA APLICAÇÃO E CONFIGURAÇÃO FIREBASE
+        // ---------------------------------------------------------
+        let state = {
+            studentName: "",
+            studentClass: "",
+            answers: {}, // { itemId: { chosen: 'A', correct: true, points: 0.5 } }
+            score: 0.0,
+            currentSubmission: null,
+            allSubmissions: [],
+            webhookUrl: ""
+        };
+
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'quiz-educacao-digital';
+
+        async function initFirebase() {
+            try {
+                if (typeof __firebase_config === 'undefined') {
+                    console.warn("Firebase config não encontrada. Rodando apenas em memória.");
+                    return;
+                }
+                const firebaseConfig = JSON.parse(__firebase_config);
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                onAuthStateChanged(auth, (user) => {
+                    currentUser = user;
+                    if (user && db) {
+                        subscribeToSubmissions();
+                        subscribeToConfig();
+                    }
+                });
+            } catch (err) {
+                console.error("Erro ao inicializar Firebase:", err);
+            }
+        }
+
+        // Escuta em tempo real todas as entregas dos alunos
+        function subscribeToSubmissions() {
+            if (!db || !currentUser) return;
+            const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'quiz_respostas');
+            onSnapshot(colRef, (snapshot) => {
+                const list = [];
+                snapshot.forEach(docSnap => {
+                    list.push({ id: docSnap.id, ...docSnap.data() });
+                });
+                // Ordenação em memória do mais recente para o mais antigo
+                list.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+                state.allSubmissions = list;
+                renderTeacherTable();
+            }, (error) => {
+                console.error("Erro ao ler respostas:", error);
+            });
+        }
+
+        // Escuta configuração do Webhook do Google Planilhas salva pelo professor
+        function subscribeToConfig() {
+            if (!db || !currentUser) return;
+            const configDoc = doc(db, 'artifacts', appId, 'public', 'data', 'quiz_config', 'settings');
+            onSnapshot(configDoc, (docSnap) => {
+                if (docSnap.exists() && docSnap.data().webhookUrl) {
+                    state.webhookUrl = docSnap.data().webhookUrl;
+                    const input = document.getElementById('teacher-webhook-url');
+                    if (input) input.value = state.webhookUrl;
+                }
+            }, (error) => {
+                console.error("Erro ao ler configuração:", error);
+            });
+        }
+
+        // ---------------------------------------------------------
+        // 3. FUNÇÕES UTILITÁRIAS (TOAST, PATENTE, CSV)
+        // ---------------------------------------------------------
+        function showToast(message, type = "info") {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = {
+                success: "bg-emerald-800 text-white border-emerald-600",
+                error: "bg-rose-800 text-white border-rose-600",
+                info: "bg-slate-800 text-white border-slate-600"
+            };
+            toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg border text-xs sm:text-sm font-semibold animate-fade-in ${colors[type] || colors.info}`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.3s';
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        function getRankInfo(notaFinal) {
+            if (notaFinal >= 9.0) {
+                return {
+                    icon: "🏆",
+                    title: "🏆 Patente: MESTRE DAS PLANILHAS!",
+                    desc: "Excelente desempenho! Você domina fórmulas, funções lógicas e atalhos."
+                };
+            } else if (notaFinal >= 7.0) {
+                return {
+                    icon: "🥈",
+                    title: "🥈 Patente: ANALISTA SÊNIOR!",
+                    desc: "Ótimo desempenho, acima da média! Continue praticando."
+                };
+            } else if (notaFinal >= 5.0) {
+                return {
+                    icon: "🥉",
+                    title: "🥉 Patente: APRENDIZ DIGITAL!",
+                    desc: "Bom caminho, mas vale revisar os erros para subir de patente."
+                };
+            } else {
+                return {
+                    icon: "📚",
+                    title: "📚 Patente: RECRUTA!",
+                    desc: "Refaça o jogo e revise o conteúdo das aulas de planilhas."
+                };
+            }
+        }
+
+        function switchScreen(screenId) {
+            ['screen-start', 'screen-quiz', 'screen-result', 'screen-teacher'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+            document.getElementById(screenId).classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // ---------------------------------------------------------
+        // 4. RENDERIZAÇÃO E INTERAÇÃO DO QUIZ
+        // ---------------------------------------------------------
+        function renderQuiz() {
+            const container = document.getElementById('questions-container');
+            container.innerHTML = "";
+            document.getElementById('total-items-count').textContent = TOTAL_ITEMS;
+
+            QUIZ_QUESTIONS.forEach(q => {
+                const card = document.createElement('div');
+                card.className = "bg-white rounded-2xl shadow-md border border-slate-200/90 overflow-hidden";
+
+                let itemsHTML = "";
+                q.items.forEach((item, idx) => {
+                    const optionsButtons = Object.entries(item.options).map(([letter, text]) => `
+                        <button type="button"
+                            data-item-id="${item.id}"
+                            data-letter="${letter}"
+                            class="option-btn w-full text-left p-3.5 rounded-xl border-2 border-slate-200 hover:border-emerald-500 hover:bg-emerald-50/50 transition flex items-start gap-3 cursor-pointer group">
+                            <span class="option-badge w-7 h-7 rounded-lg bg-slate-100 group-hover:bg-emerald-600 group-hover:text-white text-slate-700 font-extrabold text-xs flex items-center justify-center shrink-0 transition">
+                                ${letter}
+                            </span>
+                            <span class="text-sm font-medium text-slate-800 pt-0.5">${text}</span>
+                        </button>
+                    `).join('');
+
+                    itemsHTML += `
+                        <div class="${idx > 0 ? 'pt-6 mt-6 border-t border-slate-200/80' : ''}" id="item-block-${item.id}">
+                            <div class="flex items-start justify-between gap-2 mb-3">
+                                <p class="font-bold text-slate-800 text-sm sm:text-base">${item.prompt}</p>
+                                <span class="text-[11px] font-mono font-bold bg-slate-100 text-slate-600 px-2 py-0.5 rounded shrink-0">
+                                    ${item.points.toFixed(2).replace('.', ',')} pt
+                                </span>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5" id="options-grid-${item.id}">
+                                ${optionsButtons}
+                            </div>
+                            <div id="feedback-${item.id}" class="hidden mt-3 p-3.5 rounded-xl text-xs sm:text-sm font-semibold border"></div>
+                        </div>
+                    `;
+                });
+
+                card.innerHTML = `
+                    <div class="bg-slate-50 border-b border-slate-200 px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                        <h3 class="font-extrabold text-slate-800 text-sm sm:text-base">${q.title}</h3>
+                        <span class="text-xs font-semibold text-emerald-700 bg-emerald-100/80 px-2.5 py-0.5 rounded-full self-start sm:self-center">
+                            Valor: ${q.totalPoints}
+                        </span>
+                    </div>
+                    <div class="p-5 sm:p-6">
+                        ${q.subtitle ? `<p class="text-xs sm:text-sm text-slate-600 mb-3">${q.subtitle}</p>` : ''}
+                        ${q.tableHTML || ''}
+                        <div class="mt-2">
+                            ${itemsHTML}
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+
+            // Adiciona listeners de clique nas alternativas
+            document.querySelectorAll('.option-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const itemId = btn.getAttribute('data-item-id');
+                    const letter = btn.getAttribute('data-letter');
+                    handleAnswerSelect(itemId, letter);
+                });
+            });
+        }
+
+        function handleAnswerSelect(itemId, chosenLetter) {
+            // Trava alteração caso já tenha sido respondido
+            if (state.answers[itemId]) return;
+
+            const itemObj = ALL_ITEMS.find(i => i.id === itemId);
+            if (!itemObj) return;
+
+            const isCorrect = chosenLetter === itemObj.correct;
+            const earnedPoints = isCorrect ? itemObj.points : 0;
+
+            state.answers[itemId] = {
+                itemId: itemId,
+                chosen: chosenLetter,
+                chosenText: itemObj.options[chosenLetter],
+                correctLetter: itemObj.correct,
+                correctText: itemObj.options[itemObj.correct],
+                isCorrect: isCorrect,
+                points: earnedPoints
+            };
+
+            state.score = Number((state.score + earnedPoints).toFixed(2));
+
+            // Atualiza UI dos botões desse item (trava todos)
+            const grid = document.getElementById(`options-grid-${itemId}`);
+            const buttons = grid.querySelectorAll('.option-btn');
+            buttons.forEach(btn => {
+                btn.disabled = true;
+                btn.classList.remove('hover:border-emerald-500', 'hover:bg-emerald-50/50', 'cursor-pointer');
+                btn.classList.add('cursor-default');
+
+                const btnLetter = btn.getAttribute('data-letter');
+                const badge = btn.querySelector('.option-badge');
+
+                if (btnLetter === chosenLetter) {
+                    if (isCorrect) {
+                        btn.classList.remove('border-slate-200');
+                        btn.classList.add('border-emerald-500', 'bg-emerald-50');
+                        badge.classList.remove('bg-slate-100', 'text-slate-700');
+                        badge.classList.add('bg-emerald-600', 'text-white');
+                    } else {
+                        btn.classList.remove('border-slate-200');
+                        btn.classList.add('border-rose-500', 'bg-rose-50');
+                        badge.classList.remove('bg-slate-100', 'text-slate-700');
+                        badge.classList.add('bg-rose-600', 'text-white');
+                    }
+                } else if (!isCorrect && btnLetter === itemObj.correct) {
+                    // Destaca sutilmente a correta quando o aluno erra
+                    btn.classList.remove('border-slate-200');
+                    btn.classList.add('border-emerald-400', 'bg-emerald-50/40');
+                } else {
+                    btn.classList.add('opacity-55');
+                }
+            });
+
+            // Exibe caixa de feedback imediato exata do Python
+            const feedbackBox = document.getElementById(`feedback-${itemId}`);
+            feedbackBox.classList.remove('hidden');
+            if (isCorrect) {
+                feedbackBox.className = "mt-3 p-3.5 rounded-xl text-xs sm:text-sm font-semibold border bg-emerald-50 border-emerald-300 text-emerald-900 animate-fade-in";
+                feedbackBox.textContent = itemObj.feedbackCorrect;
+            } else {
+                feedbackBox.className = "mt-3 p-3.5 rounded-xl text-xs sm:text-sm font-semibold border bg-rose-50 border-rose-300 text-rose-900 animate-fade-in";
+                feedbackBox.textContent = itemObj.feedbackWrong;
+            }
+
+            // Atualiza placar e barra de progresso
+            const answeredCount = Object.keys(state.answers).length;
+            document.getElementById('header-score').textContent = state.score.toFixed(2);
+            document.getElementById('answered-count').textContent = answeredCount;
+
+            const pct = Math.round((answeredCount / TOTAL_ITEMS) * 100);
+            document.getElementById('progress-bar').style.width = `${pct}%`;
+
+            if (answeredCount === TOTAL_ITEMS) {
+                document.getElementById('finish-helper-text').innerHTML = `<span class="text-emerald-700 font-bold">🎉 Todos os ${TOTAL_ITEMS} itens respondidos! Clique abaixo para ver sua patente final.</span>`;
+            }
+        }
+
+        // ---------------------------------------------------------
+        // 5. FINALIZAÇÃO, SALVAMENTO E ENVIO AO PROFESSOR
+        // ---------------------------------------------------------
+        async function finishQuiz() {
+            const answeredCount = Object.keys(state.answers).length;
+            if (answeredCount < TOTAL_ITEMS) {
+                const missing = TOTAL_ITEMS - answeredCount;
+                showToast(`Ainda faltam ${missing} item(ns) para responder!`, "error");
+                // Rola até o primeiro item não respondido
+                const firstMissing = ALL_ITEMS.find(i => !state.answers[i.id]);
+                if (firstMissing) {
+                    document.getElementById(`item-block-${firstMissing.id}`).scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+                return;
+            }
+
+            const notaFinal = Number(state.score.toFixed(2));
+            const rank = getRankInfo(notaFinal);
+            const now = new Date();
+            const dataHora = now.toLocaleString('pt-BR');
+
+            // Monta resumo compacto das respostas
+            const detailsArray = ALL_ITEMS.map(item => {
+                const ans = state.answers[item.id];
+                return {
+                    id: item.id,
+                    prompt: item.prompt,
+                    chosen: ans.chosen,
+                    correct: ans.correctLetter,
+                    isCorrect: ans.isCorrect,
+                    points: ans.points
+                };
+            });
+
+            const resumoTexto = detailsArray
+                .map(d => `${d.id}:${d.chosen}(${d.isCorrect ? 'OK' : 'X'})`)
+                .join(' | ');
+
+            const submission = {
+                nome: state.studentName,
+                turma: state.studentClass,
+                notaFinal: notaFinal,
+                patente: rank.title.replace(/^[^\wÀ-ÿ]+\s*Patente:\s*/i, ''),
+                dataHora: dataHora,
+                timestamp: Date.now(),
+                resumoTexto: resumoTexto,
+                detalhes: detailsArray
+            };
+
+            state.currentSubmission = submission;
+
+            // Preenche a tela de Resultado Final
+            document.getElementById('result-student-name').textContent = submission.nome.toUpperCase();
+            document.getElementById('result-student-class').textContent = submission.turma;
+            document.getElementById('result-score').textContent = notaFinal.toFixed(2);
+            document.getElementById('result-icon').textContent = rank.icon;
+            document.getElementById('result-rank-title').textContent = rank.title;
+            document.getElementById('result-rank-desc').textContent = rank.desc;
+
+            // Renderiza lista detalhada na tela do aluno
+            const summaryList = document.getElementById('result-summary-list');
+            summaryList.innerHTML = detailsArray.map(d => `
+                <div class="p-3 rounded-xl border ${d.isCorrect ? 'bg-emerald-50/60 border-emerald-200' : 'bg-rose-50/60 border-rose-200'} flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs sm:text-sm">
+                    <div class="font-medium text-slate-800">${d.prompt}</div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <span class="font-mono font-bold px-2 py-0.5 rounded ${d.isCorrect ? 'bg-emerald-200 text-emerald-900' : 'bg-rose-200 text-rose-900'}">
+                            Sua: ${d.chosen} ${d.isCorrect ? '✅' : `❌ (Certa: ${d.correct})`}
+                        </span>
+                        <span class="font-mono text-xs text-slate-500 font-bold">+${d.points.toFixed(2)}</span>
+                    </div>
+                </div>
+            `).join('');
+
+            switchScreen('screen-result');
+
+            // Salva automaticamente no Firestore (banco público do app para o Painel do Professor)
+            await saveSubmissionToCloud(submission);
+
+            // Se o professor configurou um Webhook do Google Planilhas, envia automaticamente também
+            if (state.webhookUrl) {
+                await sendToWebhook(submission, true);
+            }
+        }
+
+        async function saveSubmissionToCloud(submission) {
+            if (!db || !currentUser) return;
+            try {
+                const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'quiz_respostas');
+                await addDoc(colRef, submission);
+                showToast("Resultado salvo no painel do professor!", "success");
+            } catch (err) {
+                console.error("Erro ao salvar no Firestore:", err);
+            }
+        }
+
+        async function sendToWebhook(submission, silent = false) {
+            if (!state.webhookUrl) {
+                if (!silent) {
+                    showToast("O professor ainda não configurou uma planilha externa, mas seu resultado já está salvo no Painel do Professor deste site!", "info");
+                }
+                return;
+            }
+            try {
+                await fetch(state.webhookUrl, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(submission)
+                });
+                if (!silent) {
+                    showToast("Respostas enviadas para a Planilha Google do professor!", "success");
+                }
+            } catch (err) {
+                console.error("Erro ao enviar para webhook:", err);
+                if (!silent) {
+                    showToast("Não foi possível conectar à planilha externa. Baixe o CSV como garantia.", "error");
+                }
+            }
+        }
+
+        // ---------------------------------------------------------
+        // 6. PAINEL DO PROFESSOR (FILTRO, DETALHES E EXPORTAÇÃO CSV)
+        // ---------------------------------------------------------
+        function renderTeacherTable() {
+            const tbody = document.getElementById('teacher-results-tbody');
+            const filterSelect = document.getElementById('filter-class');
+            const selectedClass = filterSelect.value;
+
+            // Atualiza opções de turmas no filtro mantendo a seleção atual
+            const uniqueClasses = [...new Set(state.allSubmissions.map(s => (s.turma || '').trim()).filter(Boolean))].sort();
+            filterSelect.innerHTML = `<option value="TODAS">Todas as Turmas (${state.allSubmissions.length})</option>` +
+                uniqueClasses.map(t => `<option value="${t}" ${t === selectedClass ? 'selected' : ''}>${t}</option>`).join('');
+
+            const filtered = selectedClass === 'TODAS'
+                ? state.allSubmissions
+                : state.allSubmissions.filter(s => (s.turma || '').trim() === selectedClass);
+
+            document.getElementById('teacher-total-count').textContent = filtered.length;
+            const avg = filtered.length > 0
+                ? (filtered.reduce((acc, cur) => acc + Number(cur.notaFinal || 0), 0) / filtered.length)
+                : 0;
+            document.getElementById('teacher-avg-score').textContent = avg.toFixed(2);
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="6" class="py-8 text-center text-slate-400">
+                            Nenhuma resposta encontrada para este filtro.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map((sub, index) => {
+                const nota = Number(sub.notaFinal || 0);
+                const badgeColor = nota >= 7
+                    ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                    : nota >= 5
+                        ? 'bg-amber-100 text-amber-800 border-amber-200'
+                        : 'bg-rose-100 text-rose-800 border-rose-200';
+
+                return `
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="py-3 px-4 font-bold text-slate-800">${sub.nome}</td>
+                        <td class="py-3 px-4 font-semibold text-slate-600">${sub.turma}</td>
+                        <td class="py-3 px-4">
+                            <span class="font-mono font-extrabold px-2.5 py-1 rounded-lg border text-xs ${badgeColor}">
+                                ${nota.toFixed(2)}
+                            </span>
+                        </td>
+                        <td class="py-3 px-4 text-xs font-semibold text-slate-700">${sub.patente}</td>
+                        <td class="py-3 px-4 text-xs text-slate-500 font-mono">${sub.dataHora || '-'}</td>
+                        <td class="py-3 px-4 text-center">
+                            <button type="button" data-sub-idx="${index}"
+                                class="btn-view-detail bg-slate-100 hover:bg-emerald-100 text-slate-700 hover:text-emerald-800 font-bold px-3 py-1.5 rounded-lg text-xs transition cursor-pointer">
+                                Ver Itens
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            // Eventos para abrir modal de detalhes de cada aluno
+            tbody.querySelectorAll('.btn-view-detail').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const idx = Number(btn.getAttribute('data-sub-idx'));
+                    openStudentDetailModal(filtered[idx]);
+                });
+            });
+        }
+
+        function openStudentDetailModal(sub) {
+            if (!sub) return;
+            document.getElementById('detail-modal-name').textContent = `${sub.nome} (${sub.turma})`;
+            document.getElementById('detail-modal-meta').textContent = `Nota Final: ${Number(sub.notaFinal).toFixed(2)} / 10.0 • ${sub.patente} • ${sub.dataHora}`;
+
+            const body = document.getElementById('detail-modal-body');
+            if (Array.isArray(sub.detalhes)) {
+                body.innerHTML = sub.detalhes.map(d => `
+                    <div class="p-2.5 rounded-xl border ${d.isCorrect ? 'bg-emerald-50 border-emerald-200' : 'bg-rose-50 border-rose-200'} flex items-center justify-between gap-2">
+                        <span class="text-slate-800 font-medium">${d.prompt}</span>
+                        <span class="font-mono font-bold shrink-0 ${d.isCorrect ? 'text-emerald-700' : 'text-rose-700'}">
+                            ${d.chosen} ${d.isCorrect ? '✅' : `❌ (${d.correct})`}
+                        </span>
+                    </div>
+                `).join('');
+            } else {
+                body.innerHTML = `<p class="font-mono text-xs bg-slate-100 p-3 rounded-xl">${sub.resumoTexto || 'Sem detalhes'}</p>`;
+            }
+
+            document.getElementById('modal-student-detail').classList.remove('hidden');
+        }
+
+        function downloadCSV(rows, filename) {
+            // Adiciona BOM UTF-8 para abrir corretamente com acentos no Excel
+            const csvContent = "\uFEFF" + rows.map(e => e.map(cell => `"${String(cell ?? '').replace(/"/g, '""')}"`).join(";")).join("\n");
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.setAttribute("href", url);
+            link.setAttribute("download", filename);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        }
+
+        // ---------------------------------------------------------
+        // 7. EVENT LISTENERS DA INTERFACE
+        // ---------------------------------------------------------
+        document.getElementById('start-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const name = document.getElementById('student-name').value.trim();
+            const sClass = document.getElementById('student-class').value.trim();
+
+            if (!name || !sClass) {
+                showToast("Por favor, preencha seu nome completo e sua turma.", "error");
+                return;
+            }
+
+            state.studentName = name;
+            state.studentClass = sClass;
+            state.answers = {};
+            state.score = 0.0;
+
+            document.getElementById('header-name').textContent = name;
+            document.getElementById('header-class').textContent = sClass;
+            document.getElementById('header-score').textContent = "0.00";
+            document.getElementById('welcome-student-text').textContent = `${name} (${sClass})`;
+            document.getElementById('answered-count').textContent = "0";
+            document.getElementById('progress-bar').style.width = "0%";
+
+            document.getElementById('header-student-info').classList.remove('hidden');
+            document.getElementById('header-student-info').classList.add('flex');
+            document.getElementById('progress-wrapper').classList.remove('hidden');
+
+            renderQuiz();
+            switchScreen('screen-quiz');
+        });
+
+        document.getElementById('btn-finish-quiz').addEventListener('click', finishQuiz);
+
+        document.getElementById('btn-send-teacher').addEventListener('click', () => {
+            if (state.currentSubmission) {
+                sendToWebhook(state.currentSubmission, false);
+            }
+        });
+
+        document.getElementById('btn-copy-receipt').addEventListener('click', () => {
+            const sub = state.currentSubmission;
+            if (!sub) return;
+            const text = `🎮 DESAFIO DE EDUCAÇÃO DIGITAL\nAluno(a): ${sub.nome}\nTurma: ${sub.turma}\nNota Final: ${sub.notaFinal.toFixed(2)} / 10.0\nPatente: ${sub.patente}\nData: ${sub.dataHora}\nRespostas: ${sub.resumoTexto}`;
+            const tempInput = document.createElement('textarea');
+            tempInput.value = text;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+            showToast("Comprovante copiado! Cole e envie ao professor.", "success");
+        });
+
+        document.getElementById('btn-download-csv').addEventListener('click', () => {
+            const sub = state.currentSubmission;
+            if (!sub) return;
+            const rows = [
+                ["Data/Hora", "Nome Completo", "Turma", "Nota Final", "Patente", "Respostas Detalhadas"],
+                [sub.dataHora, sub.nome, sub.turma, sub.notaFinal.toFixed(2).replace('.', ','), sub.patente, sub.resumoTexto]
+            ];
+            const safeName = sub.nome.toLowerCase().replace(/\s+/g, '_');
+            downloadCSV(rows, `resultado_quiz_${safeName}.csv`);
+            showToast("Comprovante CSV baixado!", "success");
+        });
+
+        document.getElementById('btn-restart-quiz').addEventListener('click', () => {
+            document.getElementById('header-student-info').classList.add('hidden');
+            document.getElementById('progress-wrapper').classList.add('hidden');
+            switchScreen('screen-start');
+        });
+
+        // Controles do Painel do Professor
+        document.getElementById('btn-open-teacher-modal').addEventListener('click', () => {
+            document.getElementById('teacher-password-input').value = "";
+            document.getElementById('modal-teacher-login').classList.remove('hidden');
+            document.getElementById('teacher-password-input').focus();
+        });
+
+        document.getElementById('btn-close-login-modal').addEventListener('click', () => {
+            document.getElementById('modal-teacher-login').classList.add('hidden');
+        });
+
+        document.getElementById('teacher-login-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const pwd = document.getElementById('teacher-password-input').value.trim();
+            if (pwd === 'prof123') {
+                document.getElementById('modal-teacher-login').classList.add('hidden');
+                renderTeacherTable();
+                switchScreen('screen-teacher');
+            } else {
+                showToast("Senha incorreta! Use prof123.", "error");
+            }
+        });
+
+        document.getElementById('btn-exit-teacher').addEventListener('click', () => {
+            switchScreen('screen-start');
+        });
+
+        document.getElementById('btn-toggle-script-help').addEventListener('click', () => {
+            document.getElementById('script-help-box').classList.toggle('hidden');
+        });
+
+        document.getElementById('btn-save-webhook').addEventListener('click', async () => {
+            const url = document.getElementById('teacher-webhook-url').value.trim();
+            state.webhookUrl = url;
+            if (db && currentUser) {
+                try {
+                    const configDoc = doc(db, 'artifacts', appId, 'public', 'data', 'quiz_config', 'settings');
+                    await setDoc(configDoc, { webhookUrl: url }, { merge: true });
+                    showToast("Link da Planilha Google salvo com sucesso!", "success");
+                } catch (err) {
+                    console.error("Erro ao salvar config:", err);
+                    showToast("Link salvo para esta sessão.", "info");
+                }
+            } else {
+                showToast("Link salvo!", "success");
+            }
+        });
+
+        document.getElementById('filter-class').addEventListener('change', renderTeacherTable);
+
+        document.getElementById('btn-export-all-csv').addEventListener('click', () => {
+            const selectedClass = document.getElementById('filter-class').value;
+            const list = selectedClass === 'TODAS'
+                ? state.allSubmissions
+                : state.allSubmissions.filter(s => (s.turma || '').trim() === selectedClass);
+
+            if (list.length === 0) {
+                showToast("Não há respostas para exportar.", "error");
+                return;
+            }
+
+            const rows = [
+                ["Data/Hora", "Nome do Aluno", "Turma", "Nota Final", "Patente", "Resumo por Questão"]
+            ];
+            list.forEach(s => {
+                rows.push([
+                    s.dataHora || "",
+                    s.nome || "",
+                    s.turma || "",
+                    Number(s.notaFinal || 0).toFixed(2).replace('.', ','),
+                    s.patente || "",
+                    s.resumoTexto || ""
+                ]);
+            });
+
+            downloadCSV(rows, `respostas_alunos_${selectedClass.toLowerCase()}.csv`);
+            showToast("Planilha CSV exportada com sucesso!", "success");
+        });
+
+        document.getElementById('btn-close-detail-modal').addEventListener('click', () => {
+            document.getElementById('modal-student-detail').classList.add('hidden');
+        });
+
+        // Inicializa a conexão na nuvem ao carregar
+        initFirebase();
+    </script>
+</body>
+</html>
