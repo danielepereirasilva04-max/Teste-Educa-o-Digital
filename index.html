@@ -1459,10 +1459,7 @@ function doPost(e) {
                 resumoTexto: submission.resumoTexto
             };
 
-            const params = new URLSearchParams(payload).toString();
-            const getUrl = targetUrl + (targetUrl.indexOf('?') === -1 ? '?' : '&') + params;
-
-            // Canal 1: Envio nativo via <iframe> oculto (imune a bloqueios de CORS/Safari/Android)
+            // Canal 1 (Infalível em celulares): Submissão nativa de <form method="POST"> para iframe oculto
             try {
                 let hiddenFrame = document.getElementById('gsheet-hidden-frame');
                 if (!hiddenFrame) {
@@ -1472,16 +1469,32 @@ function doPost(e) {
                     hiddenFrame.style.display = 'none';
                     document.body.appendChild(hiddenFrame);
                 }
-                hiddenFrame.src = getUrl;
-            } catch (e) {}
 
-            // Canal 2: Beacon de imagem
-            try {
-                const imgBeacon = new Image();
-                imgBeacon.src = getUrl;
-            } catch (e) {}
+                const form = document.createElement('form');
+                form.method = 'POST';
+                form.action = targetUrl;
+                form.target = 'gsheet-hidden-frame';
+                form.style.display = 'none';
 
-            // Canal 3: Fetch GET no-cors
+                Object.entries(payload).forEach(([key, val]) => {
+                    const input = document.createElement('input');
+                    input.type = 'hidden';
+                    input.name = key;
+                    input.value = val;
+                    form.appendChild(input);
+                });
+
+                document.body.appendChild(form);
+                form.submit();
+                setTimeout(() => form.remove(), 2000);
+            } catch (e) {
+                console.warn("Erro no form POST:", e);
+            }
+
+            // Canal 2 (Backup GET via URLSearchParams)
+            const params = new URLSearchParams(payload).toString();
+            const getUrl = targetUrl + (targetUrl.indexOf('?') === -1 ? '?' : '&') + params;
+
             try {
                 await fetch(getUrl, {
                     method: 'GET',
