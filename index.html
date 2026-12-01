@@ -358,7 +358,7 @@
                             Sua URL do Google Apps Script já está embutida como padrão neste arquivo para todos os alunos. Você também pode testar a conexão abaixo:
                         </p>
                         <div class="flex flex-col sm:flex-row gap-2">
-                            <input type="url" id="teacher-webhook-url" value="https://script.google.com/macros/s/AKfycby8YTuYMnfIYjd0n2H3cRocAgjzNnItShW3xlxn2VBtmdNwC6isSm0p28zc0ywK7ipF/exec"
+                            <input type="url" id="teacher-webhook-url" value="https://script.google.com/macros/s/AKfycbzzYe_dOYhywjpKaWdweCxt3iRj_Usl-DRKzc_XzDykviYhD3H7-Gf7T4skhbSv10d0MA/exec"
                                 class="flex-grow px-3.5 py-2 rounded-xl border border-emerald-300 bg-white text-xs sm:text-sm outline-none focus:ring-2 focus:ring-emerald-500 font-mono">
                             <button id="btn-test-webhook" type="button"
                                 class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-4 py-2 rounded-xl text-xs sm:text-sm transition shrink-0 cursor-pointer">
@@ -372,19 +372,21 @@
 
                         <!-- Instruções colapsáveis do Apps Script -->
                         <div id="script-help-box" class="hidden mt-4 pt-4 border-t border-emerald-200 text-xs text-slate-700 space-y-2">
-                            <p class="font-bold">Passo a passo rápido para receber direto no Google Planilhas:</p>
-                            <ol class="list-decimal list-inside space-y-1">
-                                <li>Crie uma planilha no Google Sheets e vá em <strong>Extensões &gt; Apps Script</strong>.</li>
-                                <li>Cole o código abaixo, clique em <strong>Implantar &gt; Nova implantação &gt; App da Web</strong> (Acesso: <em>Qualquer pessoa</em>) e copie a URL gerada:</li>
-                            </ol>
-                            <pre class="bg-slate-900 text-emerald-300 p-3 rounded-lg overflow-x-auto font-mono text-[11px]">function doPost(e) {
+                            <p class="font-bold">Código atualizado para colar em Extensões &gt; Apps Script na planilha (aceita GET e POST):</p>
+                            <pre class="bg-slate-900 text-emerald-300 p-3 rounded-lg overflow-x-auto font-mono text-[11px]">function registrarLinha(data) {
   var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
-  var data = JSON.parse(e.postData.contents);
   if (sheet.getLastRow() === 0) {
     sheet.appendRow(["Data/Hora", "Nome", "Turma", "Nota Final", "Patente", "Detalhes"]);
   }
   sheet.appendRow([data.dataHora, data.nome, data.turma, data.notaFinal, data.patente, data.resumoTexto]);
-  return ContentService.createTextOutput(JSON.stringify({status: "ok"})).setMimeType(ContentService.MimeType.JSON);
+}
+function doGet(e) {
+  if (e && e.parameter && e.parameter.nome) { registrarLinha(e.parameter); }
+  return ContentService.createTextOutput("OK");
+}
+function doPost(e) {
+  if (e && e.postData && e.postData.contents) { registrarLinha(JSON.parse(e.postData.contents)); }
+  return ContentService.createTextOutput("OK");
 }</pre>
                         </div>
                     </div>
@@ -1023,7 +1025,7 @@
         const TOTAL_ITEMS = ALL_ITEMS.length;
 
         // URL padrão e fixa do Google Apps Script Web App embutida no código
-        const DEFAULT_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycby8YTuYMnfIYjd0n2H3cRocAgjzNnItShW3xlxn2VBtmdNwC6isSm0p28zc0ywK7ipF/exec";
+        const DEFAULT_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbzzYe_dOYhywjpKaWdweCxt3iRj_Usl-DRKzc_XzDykviYhD3H7-Gf7T4skhbSv10d0MA/exec";
         const LOCAL_STORAGE_KEY = "quiz_educacao_digital_entregas_v1";
 
         // ---------------------------------------------------------
@@ -1456,12 +1458,18 @@
                 resumoTexto: submission.resumoTexto
             };
 
+            const params = new URLSearchParams(payload).toString();
+            const getUrl = targetUrl + (targetUrl.indexOf('?') === -1 ? '?' : '&') + params;
+
             try {
-                await fetch(targetUrl, {
-                    method: 'POST',
-                    mode: 'no-cors',
-                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify(payload)
+                const imgBeacon = new Image();
+                imgBeacon.src = getUrl;
+            } catch (e) {}
+
+            try {
+                await fetch(getUrl, {
+                    method: 'GET',
+                    mode: 'no-cors'
                 });
 
                 if (statusBox && statusIcon && statusText) {
